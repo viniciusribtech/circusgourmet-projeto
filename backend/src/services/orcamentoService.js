@@ -154,19 +154,23 @@ async function calcularOrcamentoEvento(conexao, eventoId, descontoInformado = 0)
             LIMIT 1
         `, [item.id_servico, nConvidados]);
 
-        let subtotalItem;
+        // Regra: preço base / praticado / faixa são SEMPRE por pessoa.
+        // subtotal = valor por pessoa x nº de convidados x quantidade
         let valorUnitarioItem;
         let tipoCobranca;
 
         if (faixaConvidado) {
-            const totalPorConvidados = arredondarMoeda(Number(faixaConvidado.preco_por_pessoa) * nConvidados);
             valorUnitarioItem = arredondarMoeda(Number(faixaConvidado.preco_por_pessoa));
             tipoCobranca = `faixa_convidados (${nConvidados} pessoas)`;
+        } else if (precoPraticado > 0) {
+            valorUnitarioItem = arredondarMoeda(precoPraticado);
+            tipoCobranca = 'preco_praticado_por_pessoa';
         } else {
-            valorUnitarioItem = precoPraticado > 0 ? precoPraticado : precoBase;
-            tipoCobranca = precoPraticado > 0 ? 'preco_praticado' : 'preco_base';
-            subtotalItem = arredondarMoeda(valorUnitarioItem * quantidade)
+            valorUnitarioItem = arredondarMoeda(precoBase);
+            tipoCobranca = 'preco_base_por_pessoa';
         }
+
+        const subtotalItem = arredondarMoeda(valorUnitarioItem * nConvidados * quantidade);
 
         subtotalServicos = arredondarMoeda(subtotalServicos + subtotalItem);
 
@@ -174,7 +178,7 @@ async function calcularOrcamentoEvento(conexao, eventoId, descontoInformado = 0)
             id_servico: item.id_servico,
             nome_servico: item.nome_servico,
             quantidade,
-            valor_unitario: arredondarMoeda(valorUnitarioItem),
+            valor_unitario: valorUnitarioItem, // por pessoa
             subtotal_item: subtotalItem,
             tipo_cobranca: tipoCobranca
         });
