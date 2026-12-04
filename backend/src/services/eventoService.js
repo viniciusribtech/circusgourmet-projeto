@@ -243,7 +243,7 @@ async function cadastrarEvento(entrada) {
     const conexao = await pool.getConnection();
     try {
         await conexao.beginTransaction();
-        const servicosValidados = await conferirRelacionamentos(conexao, dados);
+        const servicosValidados = await conferirRelacionamentos(conexao, dados);        
         await conferirConflito(conexao, dados);
         const [resultado] = await conexao.query(`INSERT INTO Evento
             (nome_evento, data_evento, horario_inicio, horario_fim, local, status, n_convidados, fk_Cliente_id_cliente, fk_Cidade_id_cidade)
@@ -297,14 +297,13 @@ async function excluirEvento(id) {
         if (periodoEvento(evento.data_evento, evento.horario_inicio, evento.horario_fim).termino <= agora.getTime()) {
             throw falha('Impossível excluir um evento já concluído!', 409);
         }
-        const [vinculos] = await conexao.query(`SELECT
-            (SELECT COUNT(*) FROM EVENTO_CARRINHO WHERE FK_Evento_id_evento = ?) +
-            (SELECT COUNT(*) FROM EVENTO_SERVICO WHERE FK_Evento_id_evento = ?) +
-            (SELECT COUNT(*) FROM EVENTO_TERCEIRIZADO WHERE FK_Evento_id_evento = ?) AS total`, [id, id, id]);
-        if (Number(vinculos[0].total) > 0) throw falha('Não é possível excluir um evento com serviços, carrinhos ou terceirizados vinculados.', 409);
+        // Vínculos (serviços e carrinhos) são removidos junto com o evento.
+        // A exclusão continua bloqueada para evento já concluído (checagem acima).
         // Orcamento tem ON DELETE CASCADE no SQL: não removemos orçamentos indiretamente sem aviso.
         const [[orcamento]] = await conexao.query('SELECT id_orcamento FROM Orcamento WHERE fk_Evento_id_evento = ? LIMIT 1', [id]);
         if (orcamento) throw falha('O evento possui um orçamento. Exclua o orçamento primeiro para evitar perda de dados.', 409);
+        await conexao.query('DELETE FROM EVENTO_SERVICO WHERE FK_Evento_id_evento = ?', [id]);
+        await conexao.query('DELETE FROM EVENTO_CARRINHO WHERE FK_Evento_id_evento = ?', [id]);
         await conexao.query('DELETE FROM Evento WHERE id_evento = ?', [id]);
         await conexao.commit();
         return { mensagem: 'Evento excluído com sucesso!' };
@@ -316,3 +315,4 @@ async function excluirEvento(id) {
 }
 
 module.exports = { listarEventos, obterEvento, listarClientes, listarCidades, cadastrarEvento, atualizarEvento, excluirEvento };
+

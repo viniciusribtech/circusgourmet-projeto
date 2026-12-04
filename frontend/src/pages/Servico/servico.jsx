@@ -170,7 +170,7 @@ export default function Servico() {
         try {
             const resultado = servicoEditando
                 ? await atualizarServico(servicoEditando.id_servico, dadosParaSalvar)
-                : await cadastrarServico(dadosParaSalvar);
+                : await cadastrarServico(dados);
             setPopupAberto(false);
             setServicoEditando(null);
             setTermo('');
