@@ -2,7 +2,7 @@ import axios from "axios";
 
 // Comunicação com a API do backend (rotas de cliente)
 const api = axios.create({
-  baseURL: "http://localhost:3000/api",
+  baseURL: import.meta.env.VITE_API_URL || "http://localhost:3000/api",
 });
 
 // GET /api/clientes  -> [ { id_cliente, nome, telefone }, ... ]

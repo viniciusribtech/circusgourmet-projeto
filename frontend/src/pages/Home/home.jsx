@@ -24,7 +24,7 @@ function Home() {
       const mes = dataFiltro.getMonth() + 1;
 
       const resposta = await fetch(
-        `http://localhost:3000/api/dashboard?year=${ano}&month=${mes}`
+        `${import.meta.env.VITE_API_URL || 'http://localhost:3000/api'}/dashboard?year=${ano}&month=${mes}`
       );
 
       const json = await resposta.json();
