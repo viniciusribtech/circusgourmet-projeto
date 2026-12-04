@@ -46,6 +46,32 @@ export async function excluirCarrinho(id) {
     return resposta.data;
 }
 
+// ---------------------------------------------------------------------------
+// Alocação manual de carrinho a evento
+// ---------------------------------------------------------------------------
+
+export async function listarEventosDisponiveisDoCarrinho(idCarrinho) {
+    const resposta = await api.get(`/carrinhos/${idCarrinho}/eventos-disponiveis`);
+    return resposta.data;
+}
+
+export async function listarEventosDoCarrinho(idCarrinho) {
+    const resposta = await api.get(`/carrinhos/${idCarrinho}/eventos`);
+    return resposta.data;
+}
+
+export async function alocarCarrinhoEvento(idCarrinho, idEvento) {
+    const resposta = await api.post(`/carrinhos/${idCarrinho}/alocar`, {
+        id_evento: idEvento
+    });
+    return resposta.data;
+}
+
+export async function desalocarCarrinhoEvento(idCarrinho, idEvento) {
+    const resposta = await api.delete(`/carrinhos/${idCarrinho}/eventos/${idEvento}`);
+    return resposta.data;
+}
+
 export function mensagemDeErro(erro) {
     return erro?.response?.data?.mensagem || erro?.response?.data?.erro || erro?.message || "Não foi possível conectar ao servidor.";
 }

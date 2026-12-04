@@ -95,10 +95,87 @@ async function excluirCarrinho(req, res) {
 }
 
 
+// Eventos que podem receber este carrinho (sem conflito de horário)
+async function eventosDisponiveis(req, res) {
+    try {
+        const eventos = await carrinhoService.listarEventosDisponiveisParaCarrinho(req.params.id);
+
+        res.json(eventos);
+
+    } catch (erro) {
+        console.error("Erro ao listar eventos disponíveis:", erro);
+
+        res.status(400).json({
+            mensagem: erro.message
+        });
+    }
+}
+
+
+// Eventos já alocados a este carrinho
+async function eventosDoCarrinho(req, res) {
+    try {
+        const eventos = await carrinhoService.listarEventosDoCarrinho(req.params.id);
+
+        res.json(eventos);
+
+    } catch (erro) {
+        console.error("Erro ao listar eventos do carrinho:", erro);
+
+        res.status(400).json({
+            mensagem: erro.message
+        });
+    }
+}
+
+
+// Alocar carrinho a um evento
+async function alocar(req, res) {
+    try {
+        const { id_evento } = req.body;
+
+        const resultado = await carrinhoService.alocarCarrinhoEvento(req.params.id, id_evento);
+
+        res.status(201).json(resultado);
+
+    } catch (erro) {
+        console.error("Erro ao alocar carrinho:", erro);
+
+        res.status(400).json({
+            mensagem: erro.message
+        });
+    }
+}
+
+
+// Remover alocação
+async function desalocar(req, res) {
+    try {
+        const resultado = await carrinhoService.desalocarCarrinhoEvento(
+            req.params.id,
+            req.params.idEvento
+        );
+
+        res.json(resultado);
+
+    } catch (erro) {
+        console.error("Erro ao desalocar carrinho:", erro);
+
+        res.status(400).json({
+            mensagem: erro.message
+        });
+    }
+}
+
+
 module.exports = {
     listarCarrinhos,
     buscarCarrinhos,
     cadastrarCarrinho,
     atualizarCarrinho,
-    excluirCarrinho
+    excluirCarrinho,
+    eventosDisponiveis,
+    eventosDoCarrinho,
+    alocar,
+    desalocar
 };

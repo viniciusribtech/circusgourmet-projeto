@@ -44,7 +44,9 @@ const getDashboardData = async (year, month) => {
         FROM Carrinho c
         JOIN EVENTO_CARRINHO ec ON c.id_carrinho = ec.FK_Carrinho_id_carrinho
         JOIN Evento e ON ec.FK_Evento_id_evento = e.id_evento
-        WHERE YEAR(e.data_evento) = ? AND MONTH(e.data_evento) = ? AND c.ativo = TRUE
+        WHERE YEAR(e.data_evento) = ? AND MONTH(e.data_evento) = ?
+          AND c.ativo = TRUE
+          AND e.status <> 'Cancelado'
         GROUP BY c.tipo_base
     `, [year, month]);
 

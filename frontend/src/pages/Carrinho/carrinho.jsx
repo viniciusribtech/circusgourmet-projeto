@@ -14,6 +14,10 @@ import {
   cadastrarCarrinho,
   atualizarCarrinho,
   excluirCarrinho,
+  listarEventosDisponiveisDoCarrinho,
+  listarEventosDoCarrinho,
+  alocarCarrinhoEvento,
+  desalocarCarrinhoEvento,
   mensagemDeErro
 } from "../../services/carrinhoService.js";
 
@@ -34,13 +38,23 @@ function Carrinhos() {
   const [popupExclusaoAberto, setPopupExclusaoAberto] = useState(false);
   const [carrinhoExcluindo, setCarrinhoExcluindo] = useState(null);
 
+  // Estado do modal de alocação
+  const [alocacaoAberta, setAlocacaoAberta] = useState(false);
+  const [carrinhoAlocando, setCarrinhoAlocando] = useState(null);
+  const [eventosDisponiveis, setEventosDisponiveis] = useState([]);
+  const [eventosAlocados, setEventosAlocados] = useState([]);
+  const [eventoSelecionado, setEventoSelecionado] = useState("");
+  const [carregandoAlocacao, setCarregandoAlocacao] = useState(false);
+  const [erroAlocacao, setErroAlocacao] = useState("");
+  const [processandoAlocacao, setProcessandoAlocacao] = useState(false);
+
   const colunas = [
     { titulo: "ID", campo: "id_carrinho", largura: "80px" },
     { titulo: "TIPO BASE", campo: "tipo_base" },
-    { 
-      titulo: "CAPACIDADE", 
-      campo: "capacidade", 
-      render: (item) => `${item.capacidade} pessoas` 
+    {
+      titulo: "CAPACIDADE",
+      campo: "capacidade",
+      render: (item) => `${item.capacidade} pessoas`
     },
     {
       titulo: "STATUS",
@@ -49,6 +63,20 @@ function Carrinhos() {
         <span className={`badge-status ${item.ativo ? "ativo" : "inativo"}`}>
           {item.ativo ? "Ativo" : "Inativo"}
         </span>
+      )
+    },
+    {
+      titulo: "ALOCAÇÃO",
+      render: (item) => (
+        <button
+          type="button"
+          className="botao-alocar"
+          onClick={() => abrirAlocacao(item)}
+          disabled={!item.ativo}
+          title={item.ativo ? "Alocar a um evento" : "Carrinho inativo"}
+        >
+          Alocar
+        </button>
       )
     }
   ];
@@ -147,6 +175,78 @@ function Carrinhos() {
     }
   };
 
+  // -------------------------------------------------------------------------
+  // Alocação manual
+  // -------------------------------------------------------------------------
+
+  const recarregarAlocacao = async (idCarrinho) => {
+    const [disp, aloc] = await Promise.all([
+      listarEventosDisponiveisDoCarrinho(idCarrinho),
+      listarEventosDoCarrinho(idCarrinho)
+    ]);
+    setEventosDisponiveis(disp);
+    setEventosAlocados(aloc);
+  };
+
+  const abrirAlocacao = async (carrinho) => {
+    setCarrinhoAlocando(carrinho);
+    setAlocacaoAberta(true);
+    setEventoSelecionado("");
+    setErroAlocacao("");
+    setCarregandoAlocacao(true);
+    try {
+      await recarregarAlocacao(carrinho.id_carrinho);
+    } catch (err) {
+      console.error(err);
+      setErroAlocacao(mensagemDeErro(err));
+    } finally {
+      setCarregandoAlocacao(false);
+    }
+  };
+
+  const confirmarAlocacao = async () => {
+    if (!eventoSelecionado) {
+      setErroAlocacao("Selecione um evento.");
+      return;
+    }
+    setProcessandoAlocacao(true);
+    setErroAlocacao("");
+    try {
+      await alocarCarrinhoEvento(carrinhoAlocando.id_carrinho, Number(eventoSelecionado));
+      setEventoSelecionado("");
+      await recarregarAlocacao(carrinhoAlocando.id_carrinho);
+    } catch (err) {
+      console.error(err);
+      setErroAlocacao(mensagemDeErro(err));
+    } finally {
+      setProcessandoAlocacao(false);
+    }
+  };
+
+  const removerAlocacao = async (idEvento) => {
+    setProcessandoAlocacao(true);
+    setErroAlocacao("");
+    try {
+      await desalocarCarrinhoEvento(carrinhoAlocando.id_carrinho, idEvento);
+      await recarregarAlocacao(carrinhoAlocando.id_carrinho);
+    } catch (err) {
+      console.error(err);
+      setErroAlocacao(mensagemDeErro(err));
+    } finally {
+      setProcessandoAlocacao(false);
+    }
+  };
+
+  const fecharAlocacao = () => {
+    if (processandoAlocacao) return;
+    setAlocacaoAberta(false);
+    setCarrinhoAlocando(null);
+    setEventosDisponiveis([]);
+    setEventosAlocados([]);
+    setEventoSelecionado("");
+    setErroAlocacao("");
+  };
+
   const totalPaginas = Math.ceil(carrinhos.length / carrinhosPorPagina);
   const indiceInicial = (paginaAtual - 1) * carrinhosPorPagina;
   const carrinhosDaPagina = carrinhos.slice(indiceInicial, indiceInicial + carrinhosPorPagina);
@@ -163,7 +263,7 @@ function Carrinhos() {
         <div className="cabecalho-carrinhos">
           <CabecalhoPagina
             titulo="Gestão de Carrinhos"
-            subtitulo="Gerencie os carrinhos gourmet e suas capacidades de atendimento."
+            subtitulo="Gerencie os carrinhos gourmet e aloque-os aos eventos."
           />
           <Botao onClick={abrirCadastro}>Novo Carrinho</Botao>
         </div>
@@ -232,8 +332,10 @@ function Carrinhos() {
           },
           {
             nome: "ativo",
-            label: "Status (1 para Ativo, 0 para Inativo)",
-            placeholder: "1"
+            label: "Carrinho ativo",
+            tipo: "checkbox",
+            obrigatorio: false,
+            valorPadrao: true
           }
         ]}
         onSalvar={salvarCarrinho}
@@ -254,6 +356,90 @@ function Carrinhos() {
           setCarrinhoExcluindo(null);
         }}
       />
+
+      {alocacaoAberta && (
+        <div className="popup-alocacao-fundo">
+          <div className="popup-alocacao">
+            <div className="popup-alocacao-cabecalho">
+              <h2>Alocar Carrinho #{carrinhoAlocando?.id_carrinho}</h2>
+              <p>
+                {carrinhoAlocando?.tipo_base} — capacidade {carrinhoAlocando?.capacidade}
+              </p>
+            </div>
+
+            {carregandoAlocacao ? (
+              <div className="mensagem-tabela">Carregando eventos...</div>
+            ) : (
+              <>
+                <div className="campo-alocacao">
+                  <label>Eventos disponíveis (sem conflito de horário)</label>
+                  <div className="linha-alocacao">
+                    <select
+                      value={eventoSelecionado}
+                      onChange={(e) => setEventoSelecionado(e.target.value)}
+                      disabled={processandoAlocacao || eventosDisponiveis.length === 0}
+                    >
+                      <option value="">Selecione um evento</option>
+                      {eventosDisponiveis.map((ev) => (
+                        <option key={ev.id_evento} value={ev.id_evento}>
+                          #{ev.id_evento} — {ev.nome_evento} ({ev.data_evento} {ev.horario_inicio}–{ev.horario_fim})
+                        </option>
+                      ))}
+                    </select>
+                    <button
+                      type="button"
+                      className="botao-alocar-confirmar"
+                      onClick={confirmarAlocacao}
+                      disabled={processandoAlocacao || !eventoSelecionado}
+                    >
+                      {processandoAlocacao ? "Alocando..." : "Alocar"}
+                    </button>
+                  </div>
+                  {eventosDisponiveis.length === 0 && (
+                    <p className="aviso-alocacao">
+                      Nenhum evento disponível para este carrinho no momento
+                      (todos os eventos futuros conflitam com alocações existentes).
+                    </p>
+                  )}
+                </div>
+
+                <div className="campo-alocacao">
+                  <label>Eventos já alocados</label>
+                  {eventosAlocados.length === 0 ? (
+                    <p className="aviso-alocacao">Nenhum evento alocado.</p>
+                  ) : (
+                    <ul className="lista-alocacoes">
+                      {eventosAlocados.map((ev) => (
+                        <li key={ev.id_evento}>
+                          <span>
+                            #{ev.id_evento} — {ev.nome_evento} ({ev.data_evento} {ev.horario_inicio}–{ev.horario_fim})
+                          </span>
+                          <button
+                            type="button"
+                            className="botao-remover-alocacao"
+                            onClick={() => removerAlocacao(ev.id_evento)}
+                            disabled={processandoAlocacao}
+                          >
+                            Remover
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+
+                {erroAlocacao && <div className="erro-alocacao">{erroAlocacao}</div>}
+              </>
+            )}
+
+            <div className="acoes-alocacao">
+              <button type="button" onClick={fecharAlocacao} disabled={processandoAlocacao}>
+                Fechar
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </>
   );
 }
