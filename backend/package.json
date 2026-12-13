@@ -1,8 +1,8 @@
 {
   "name": "backend",
   "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
+  "description": "API do sistema Circus Gourmet (gestão de buffet e eventos)",
+  "main": "server.js",
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1",
     "start": "node server.js",
@@ -16,8 +16,7 @@
     "cors": "^2.8.6",
     "dotenv": "^17.4.2",
     "express": "^5.2.1",
-    "mysql2": "^3.24.4",
-    "react-router-dom": "^7.18.4"
+    "mysql2": "^3.24.4"
   },
   "devDependencies": {
     "nodemon": "^3.1.14"
