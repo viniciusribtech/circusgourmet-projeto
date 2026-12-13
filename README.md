@@ -3,7 +3,7 @@
 Sistema web para gestão de um buffet de eventos: cadastro de clientes, insumos, serviços e carrinhos, criação de eventos, geração de orçamentos e dashboard com visão do mês.
 
  
-> **Integrantes:** _preencha os nomes da equipe_
+> **Integrantes:** Osmir Santos Meira , Paulo Vitor Dias Soares, Vinícius Alves Ribeiro Silva.
 
 ## Tecnologias
 
